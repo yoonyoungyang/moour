@@ -22,13 +22,13 @@
 
 ## 로컬 실행
 
-사전 준비: Java 17 이상, Maven 3.6.3 이상, Node.js 20 이상 및 npm.
+사전 준비: Java 17 이상, Node.js 20 이상 및 npm. Gradle은 Wrapper가 자동으로 준비합니다.
 
 백엔드 (기본 포트 8080):
 
 ```bash
 cd backend
-mvn spring-boot:run
+./gradlew bootRun
 ```
 
 프론트엔드 (개발 서버 주소는 실행 결과 확인):
