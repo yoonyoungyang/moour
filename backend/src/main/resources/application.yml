@@ -1,11 +1,11 @@
 spring:
   datasource:
-    url: ${MOOUR_DB_URL:jdbc:h2:file:./data/moour}
-    username: ${MOOUR_DB_USER:sa}
+    url: ${MOOUR_DB_URL}
+    username: ${MOOUR_DB_USER}
     password: ${MOOUR_DB_PASSWORD:}
   sql:
     init:
-      mode: always
+      mode: ${MOOUR_SQL_INIT_MODE:always}
   security:
     oauth2:
       client:

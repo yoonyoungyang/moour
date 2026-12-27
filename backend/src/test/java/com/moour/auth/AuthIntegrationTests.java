@@ -49,7 +49,7 @@ class AuthIntegrationTests {
         long memberId = members.findOrCreate(331133L);
         var key = new SecretKeySpec("test-only-signing-key-32-bytes!!".getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
-        var claims = JwtClaimsSet.builder().subject(Long.toString(memberId))
+        var claims = JwtClaimsSet.builder().issuer("moour").subject(Long.toString(memberId))
             .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
         String token = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
@@ -68,7 +68,7 @@ class AuthIntegrationTests {
     void expiredBearerTokenIsRejected() throws Exception {
         var key = new SecretKeySpec("test-only-signing-key-32-bytes!!".getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
-        var claims = JwtClaimsSet.builder().subject("1")
+        var claims = JwtClaimsSet.builder().issuer("moour").subject("1")
             .issuedAt(Instant.now().minusSeconds(360)).expiresAt(Instant.now().minusSeconds(180)).build();
         String token = encoder.encode(JwtEncoderParameters.from(
             JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
@@ -83,7 +83,7 @@ class AuthIntegrationTests {
 
     @Test
     void logoutRequiresCsrfToken() throws Exception {
-        mvc.perform(post("/api/logout")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/auth/logout")).andExpect(status().isForbidden());
         mvc.perform(post("/api/logout").with(csrf())).andExpect(status().isNoContent());
     }
 }
