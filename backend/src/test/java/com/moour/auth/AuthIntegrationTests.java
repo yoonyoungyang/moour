@@ -8,7 +8,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -31,6 +40,20 @@ class AuthIntegrationTests {
     void authenticatedJwtCanReadOwnProfile() throws Exception {
         long memberId = members.findOrCreate(221122L);
         mvc.perform(get("/api/me").with(jwt().jwt(token -> token.subject(Long.toString(memberId)))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(memberId));
+    }
+
+    @Test
+    void signedBearerTokenCanReadOwnProfile() throws Exception {
+        long memberId = members.findOrCreate(331133L);
+        var key = new SecretKeySpec("test-only-signing-key-32-bytes!!".getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
+        var claims = JwtClaimsSet.builder().subject(Long.toString(memberId))
+            .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build();
+        var header = JwsHeader.with(MacAlgorithm.HS256).build();
+        String token = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(memberId));
     }
