@@ -18,6 +18,3 @@
 .vscode/
 *.iml
 .DS_Store
-
-# Local development database
-backend/data/
