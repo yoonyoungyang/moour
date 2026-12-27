@@ -65,6 +65,18 @@ class AuthIntegrationTests {
     }
 
     @Test
+    void wrongSignatureIsRejected() throws Exception {
+        var key = new SecretKeySpec("wrong-signing-key-for-test-32!!!!".getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
+        var claims = JwtClaimsSet.builder().issuer("moour").subject("1")
+            .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(300)).build();
+        String token = encoder.encode(JwtEncoderParameters.from(
+            JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void expiredBearerTokenIsRejected() throws Exception {
         var key = new SecretKeySpec("test-only-signing-key-32-bytes!!".getBytes(StandardCharsets.UTF_8), "HmacSHA256");
         var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));

@@ -51,9 +51,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
-            .logout(logout -> logout.logoutUrl("/api/logout")
-                .logoutSuccessHandler((request, response, authentication) ->
-                    response.setStatus(HttpStatus.NO_CONTENT.value())))
+            .logout(logout -> logout.disable())
             .build();
     }
 

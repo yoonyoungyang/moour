@@ -25,6 +25,21 @@ class MemberMySqlIntegrationTest {
     }
 
     @Autowired MemberRepository members;
+    @Autowired RefreshSessionStore sessions;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Test
+    void currentRefreshSessionIsRevokedInMySql() {
+        long member = members.findOrCreate(100002L);
+        String first = sessions.issue(member);
+        String second = sessions.issue(member);
+        var stored = jdbc.queryForList(
+            "SELECT token_hash FROM refresh_sessions WHERE member_id = ?", String.class, member);
+        assertThat(stored).doesNotContain(first, second);
+        sessions.revoke(first);
+        assertThat(sessions.findMember(first)).isEmpty();
+        assertThat(sessions.findMember(second)).contains(member);
+    }
 
     @Test
     void sameKakaoAccountReturnsExistingMember() {
