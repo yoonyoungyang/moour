@@ -20,7 +20,26 @@
 - 백엔드: Spring Boot
 - 프론트엔드: React
 
-프로젝트 초기 설정 및 실행 방법은 준비 중입니다.
+## 로컬 실행
+
+사전 준비: Java 17 이상, Maven 3.6.3 이상, Node.js 20 이상 및 npm.
+
+백엔드 (기본 포트 8080):
+
+```bash
+cd backend
+mvn spring-boot:run
+```
+
+프론트엔드 (개발 서버 주소는 실행 결과 확인):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+프론트엔드 개발 서버는 `/api` 요청을 로컬 백엔드로 전달합니다. 현재는 초기 화면과 애플리케이션 진입점만 있으며 실제 기능과 API는 아직 구현하지 않았습니다.
 
 ## 개발 가이드
 
