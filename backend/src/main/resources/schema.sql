@@ -3,3 +3,11 @@ CREATE TABLE IF NOT EXISTS members (
     kakao_id BIGINT NOT NULL UNIQUE,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS refresh_sessions (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    member_id BIGINT NOT NULL,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    CONSTRAINT fk_refresh_member FOREIGN KEY (member_id) REFERENCES members(id)
+);
