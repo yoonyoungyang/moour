@@ -13,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpSession;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -43,6 +44,19 @@ class RefreshApiIntegrationTest {
         mvc.perform(post("/api/auth/refresh").cookie(secondCookie).with(csrf()))
             .andExpect(status().isOk());
         mvc.perform(get("/api/me").header("Authorization", "Bearer " + access))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void csrfEndpointTokenWorksForBrowserRefresh() throws Exception {
+        long member = members.findOrCreate(556678L);
+        String refreshToken = sessions.issue(member);
+        var response = mvc.perform(get("/api/csrf")).andExpect(status().isOk()).andReturn();
+        var csrf = objectMapper.readTree(response.getResponse().getContentAsString());
+        var session = (MockHttpSession) response.getRequest().getSession(false);
+        mvc.perform(post("/api/auth/refresh").session(session)
+                .cookie(new Cookie("MOOUR_REFRESH", refreshToken))
+                .header(csrf.get("headerName").asText(), csrf.get("token").asText()))
             .andExpect(status().isOk());
     }
 
