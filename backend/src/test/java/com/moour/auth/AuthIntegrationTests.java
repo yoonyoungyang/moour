@@ -2,6 +2,8 @@ package com.moour.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -23,6 +25,14 @@ class AuthIntegrationTests {
     @Test
     void sameKakaoAccountDoesNotCreateTwoMembers() {
         assertThat(members.findOrCreate(123456L)).isEqualTo(members.findOrCreate(123456L));
+    }
+
+    @Test
+    void authenticatedJwtCanReadOwnProfile() throws Exception {
+        long memberId = members.findOrCreate(221122L);
+        mvc.perform(get("/api/me").with(jwt().jwt(token -> token.subject(Long.toString(memberId)))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(memberId));
     }
 
     @Test
