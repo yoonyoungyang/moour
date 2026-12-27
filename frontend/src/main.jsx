@@ -8,28 +8,31 @@ async function csrfHeaders() {
   return { [csrf.headerName]: csrf.token };
 }
 
+let pendingLoginCheck;
+
+function checkLoginStatus() {
+  if (!pendingLoginCheck) {
+    pendingLoginCheck = (async () => {
+      const response = await fetch('/api/auth/refresh', { method: 'POST', headers: await csrfHeaders() });
+      if (response.status === 401) return 'signed-out';
+      if (!response.ok) throw new Error('refresh');
+      const { accessToken } = await response.json();
+      const me = await fetch('/api/me', { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!me.ok) throw new Error('profile');
+      return 'signed-in';
+    })().finally(() => { pendingLoginCheck = undefined; });
+  }
+  return pendingLoginCheck;
+}
+
 function App() {
   const [status, setStatus] = useState('loading');
 
   useEffect(() => {
     let cancelled = false;
-    async function restore() {
-      try {
-        const response = await fetch('/api/auth/refresh', { method: 'POST', headers: await csrfHeaders() });
-        if (response.status === 401) {
-          if (!cancelled) setStatus('signed-out');
-          return;
-        }
-        if (!response.ok) throw new Error('refresh');
-        const { accessToken } = await response.json();
-        const me = await fetch('/api/me', { headers: { Authorization: `Bearer ${accessToken}` } });
-        if (!me.ok) throw new Error('profile');
-        if (!cancelled) setStatus('signed-in');
-      } catch {
-        if (!cancelled) setStatus('error');
-      }
-    }
-    restore();
+    checkLoginStatus()
+      .then((nextStatus) => { if (!cancelled) setStatus(nextStatus); })
+      .catch(() => { if (!cancelled) setStatus('error'); });
     return () => { cancelled = true; };
   }, []);
 
