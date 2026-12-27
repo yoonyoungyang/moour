@@ -96,6 +96,6 @@ class AuthIntegrationTests {
     @Test
     void logoutRequiresCsrfToken() throws Exception {
         mvc.perform(post("/api/auth/logout")).andExpect(status().isForbidden());
-        mvc.perform(post("/api/logout").with(csrf())).andExpect(status().isNoContent());
+        mvc.perform(post("/api/auth/logout").with(csrf())).andExpect(status().isNoContent());
     }
 }
