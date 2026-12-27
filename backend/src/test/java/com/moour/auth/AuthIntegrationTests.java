@@ -59,6 +59,24 @@ class AuthIntegrationTests {
     }
 
     @Test
+    void invalidBearerTokenIsRejected() throws Exception {
+        mvc.perform(get("/api/me").header("Authorization", "Bearer invalid-token"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void expiredBearerTokenIsRejected() throws Exception {
+        var key = new SecretKeySpec("test-only-signing-key-32-bytes!!".getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
+        var claims = JwtClaimsSet.builder().subject("1")
+            .issuedAt(Instant.now().minusSeconds(360)).expiresAt(Instant.now().minusSeconds(180)).build();
+        String token = encoder.encode(JwtEncoderParameters.from(
+            JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+        mvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void unauthenticatedUserCannotReadProfile() throws Exception {
         mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
     }
